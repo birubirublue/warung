@@ -365,17 +365,18 @@
     <form id="settings-form" novalidate>
       <label for="s-nama">Nama Warung</label>
       <input id="s-nama" maxlength="60" autocomplete="off">
+      <div id="s-sambungan">
       <label for="s-url">URL Web App Google Apps Script</label>
       <input id="s-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
       <label for="s-token">Token / Kode Akses</label>
       <input id="s-token" type="password" autocomplete="off" spellcheck="false">
       <label class="check"><input type="checkbox" id="s-show">Tampilkan token</label>
+      </div>
       <p class="msg" id="settings-msg" role="status"></p>
       <div class="actions"><button type="submit" class="primary wide" id="btn-connect">Tes Koneksi &amp; Simpan</button></div>
     </form>
     <div class="settings-extra">
       <div class="actions">
-        <button type="button" class="wide" id="btn-link">Salin Link untuk HP Lain</button>
         <button type="button" class="wide" id="btn-reset">Segarkan / Reset Cache Lokal</button>
         <button type="button" class="wide" id="btn-backup">Download Backup JSON</button>
       </div>
@@ -407,7 +408,15 @@
 'use strict';
 
 // Naikkan setiap kali mengunggah perbaikan ke GitHub Pages.
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
+
+// Sengaja ditanam supaya HP keluarga langsung tersambung tanpa mengisi apa pun.
+// Siapa pun yang membuka situs atau repo ini bisa membaca, mengubah, dan menghapus data.
+// Hanya berlaku di github.io. Salinan di komputer tetap diisi lewat Pengaturan.
+const BAWAAN = location.hostname.endsWith('.github.io') ? {
+  url: 'https://script.google.com/macros/s/AKfycbwNWt18K2_9Qswm_fTQf8CP_-EcEazlsTrQ7t_3-Qa7Ecly1gksWscL062UzcU6XKYA2Q/exec',
+  token: 'SATUDUATIGAEMPATLIMAENAM'
+} : null;
 
 const KEY = { config: 'kw_config', cache: 'kw_cache', pending: 'kw_pending', cart: 'kw_cart' };
 const REQUEST_TIMEOUT_MS = 25000;
@@ -433,7 +442,7 @@ function store(key, value) {
 }
 
 const state = {
-  config: Object.assign({ nama: '', url: '', token: '', tema: '' }, load(KEY.config, {})),
+  config: Object.assign({ nama: '', url: '', token: '', tema: '' }, load(KEY.config, {}), BAWAAN),
   items: [],
   history: [],
   cart: load(KEY.cart, []),
@@ -1146,10 +1155,10 @@ function printPriceList() {
   window.print();
 }
 
-async function copyText(text, done = 'Struk teks disalin.') {
+async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
-    toast(done);
+    toast('Struk teks disalin.');
   } catch (err) {
     $('copy-text').value = text;
     $('dlg-copy').showModal();
@@ -1216,6 +1225,7 @@ function openSettings() {
   $('s-nama').value = state.config.nama;
   $('s-url').value = state.config.url;
   $('s-token').value = state.config.token;
+  $('s-sambungan').hidden = Boolean(BAWAAN);
   $('s-show').checked = false;
   $('s-token').type = 'password';
   settingsMessage('');
@@ -1245,31 +1255,6 @@ function validUrl(url) {
   } catch (err) {
     return false;
   }
-}
-
-function copySetupLink() {
-  if (notLinked()) return settingsMessage('Sambungkan dulu ke Google Sheets.', 'warn');
-  if (!location.protocol.startsWith('http')) return settingsMessage('Buka aplikasi dari alamat github.io dulu, baru salin link.', 'warn');
-  // Bagian setelah tanda # tidak ikut terkirim ke server tempat halaman disimpan.
-  const params = new URLSearchParams({ pasang: state.config.url, token: state.config.token, nama: state.config.nama });
-  return copyText(location.origin + location.pathname + '#' + params, 'Link disalin. Isinya kode akses, kirim ke keluarga saja.');
-}
-
-/** Hash sengaja dibiarkan di alamat, supaya ikon layar utama bisa menyambung ulang setelah data browser terhapus. */
-function applySetupLink() {
-  const hash = location.hash.slice(1);
-  const params = new URLSearchParams(hash);
-  const url = params.get('pasang');
-  const token = params.get('token');
-  // Link yang sudah pernah dipakai tidak boleh menimpa pengaturan yang diubah sesudahnya.
-  const used = state.config.pasang || [];
-  if (!url || !token || !validUrl(url) || (!notLinked() && used.includes(hash))) return;
-  const changedSheet = url !== state.config.url;
-  if (changedSheet && state.config.url && !confirm('Link ini menyambungkan aplikasi ke Google Sheets lain. Lanjutkan?')) return;
-  if (!saveConfig({ url, token, nama: params.get('nama') || '', pasang: [...used, hash] })) {
-    return toast('Penyimpanan browser diblokir. Buka link ini di Chrome atau Safari.', true);
-  }
-  if (changedSheet) clearCart();
 }
 
 async function submitSettings(event) {
@@ -1403,11 +1388,7 @@ $('s-dark').addEventListener('change', () => {
 });
 $('btn-reset').addEventListener('click', resetCache);
 $('btn-backup').addEventListener('click', downloadBackup);
-$('btn-link').addEventListener('click', copySetupLink);
 
-window.addEventListener('hashchange', () => {
-  if (location.hash.startsWith('#pasang=')) location.reload();
-});
 // Aplikasi yang dibuka lagi dari latar belakang mengambil harga terbaru sendiri.
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !notLinked() && navigator.onLine && Date.now() - state.lastSync > 60000) sync(true);
@@ -1424,7 +1405,6 @@ window.addEventListener('storage', (event) => {
   renderHistory();
 });
 
-applySetupLink();
 applyTheme();
 if (notLinked()) {
   clearData();
