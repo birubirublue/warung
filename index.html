@@ -408,7 +408,7 @@
 'use strict';
 
 // Naikkan setiap kali mengunggah perbaikan ke GitHub Pages.
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 
 // Sengaja ditanam supaya HP keluarga langsung tersambung tanpa mengisi apa pun.
 // Siapa pun yang membuka situs atau repo ini bisa membaca, mengubah, dan menghapus data.
@@ -1099,7 +1099,37 @@ function receiptText(trx) {
   return out.join('\n');
 }
 
+// Printer struk 58mm punya 384 titik per baris dan receiptText berisi 32 kolom, jadi 12 titik per huruf.
+function receiptImage(trx) {
+  const lines = receiptText(trx).split('\n');
+  const canvas = document.createElement('canvas');
+  canvas.width = 384;
+  canvas.height = lines.length * 28 + 48;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 20px monospace';
+  ctx.textBaseline = 'top';
+  lines.forEach((line, i) => ctx.fillText(line, 0, 8 + i * 28, canvas.width));
+  const data = atob(canvas.toDataURL('image/png').split(',')[1]);
+  return new File([Uint8Array.from(data, (c) => c.charCodeAt(0))], 'struk.png', { type: 'image/png' });
+}
+
+// Di HP, window.print() tidak menjangkau printer struk Bluetooth, jadi gambar struk dibagikan
+// ke aplikasi printer. Jangan taruh await sebelum share(): browser hanya mengizinkannya langsung dari ketukan.
+function shareReceipt(trx) {
+  if (!navigator.canShare || !matchMedia('(pointer: coarse)').matches) return false;
+  const files = [receiptImage(trx)];
+  if (!navigator.canShare({ files })) return false;
+  navigator.share({ files }).catch((err) => {
+    if (err.name !== 'AbortError') toast('Struk gagal dibagikan. Pakai Salin Struk (Teks).', true);
+  });
+  return true;
+}
+
 function printReceipt(trx) {
+  if (shareReceipt(trx)) return;
   const row = (left, right, cls) => el('div', { class: 'lr ' + (cls || '') }, el('span', { text: left }), el('span', { text: right }));
   const rule = () => el('div', { class: 'rule' });
   const area = $('print-area');
