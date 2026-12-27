@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="theme-color" content="#ffffff">
+<title>Daftar Harga Warung</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f1f3f4;
+    --surface: #ffffff;
+    --ink: #14181b;
+    --muted: #4a535b;
+    --line: #d2d7dc;
+    --control: #767f87;
+    --accent: #0a6640;
+    --on-accent: #ffffff;
+    --accent-press: #074b2f;
+    --accent-soft: #e5f1eb;
+    --danger: #a51d1d;
+    --danger-soft: #fbeaea;
+    --warn-soft: #fff0c2;
+    --warn-ink: #573f00;
+    --radius: 8px;
+    --tap: 48px;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f1214;
+    --surface: #181c1f;
+    --ink: #f1f3f4;
+    --muted: #b4bdc4;
+    --line: #333a40;
+    --control: #808a92;
+    --accent: #5fd39b;
+    --on-accent: #06291a;
+    --accent-press: #86e3b6;
+    --accent-soft: #15352a;
+    --danger: #ff9c94;
+    --danger-soft: #3b1c1c;
+    --warn-soft: #3d3005;
+    --warn-ink: #ffe08a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  button, input { font: inherit; color: inherit; }
+  button {
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding: 8px 14px;
+    border: 1px solid var(--control);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:hover { background: var(--bg); border-color: var(--ink); }
+  button:active { background: var(--line); transform: translateY(1px); box-shadow: inset 0 0 0 3px currentColor; }
+  button:disabled { cursor: not-allowed; opacity: .55; border-style: dashed; transform: none; }
+  /* Garis dalam membuat hover dan tekan tetap terbaca tanpa mengandalkan warna atau gerakan. */
+  @media (hover: hover) { button:hover:not(:disabled):not(:active) { box-shadow: inset 0 0 0 1px currentColor; } }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  button.primary:hover, button.primary:active { background: var(--accent-press); border-color: var(--accent-press); }
+  button.danger { color: var(--danger); border-color: var(--danger); }
+  button.danger:hover { background: var(--danger-soft); }
+  button.icon { display: inline-grid; place-items: center; padding: 0; }
+  button svg { width: 22px; height: 22px; }
+  input {
+    width: 100%;
+    min-height: var(--tap);
+    padding: 8px 12px;
+    border: 1px solid var(--control);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  input:hover, textarea:hover { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  input::placeholder { color: var(--muted); opacity: 1; }
+  label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  label[for] { cursor: pointer; }
+  label[for]:hover, label.check:hover { text-decoration: underline; }
+  label[for]:active, label.check:active { text-decoration: underline; text-decoration-thickness: 3px; }
+  label.check:active { transform: translateY(1px); }
+  label.check { display: flex; align-items: center; gap: 8px; min-height: var(--tap); font-weight: 400; cursor: pointer; }
+  label.check input { width: 22px; min-height: 22px; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 1.15rem; line-height: 1.2; }
+  h2 { font-size: 1.15rem; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  header, main, .totalbar { width: 100%; max-width: 640px; margin-inline: auto; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .titlebar { display: flex; align-items: center; gap: 8px; padding: 8px 12px 4px; }
+  .titlebar h1 { flex: 1; min-width: 0; }
+  /* Selebar layar dan diberi tinggi minimum supaya daftar tidak bergeser saat hasil sinkron datang. */
+  .status { display: flex; flex-wrap: wrap; align-content: center; gap: 2px 10px; min-height: 1.4em; padding: 0 12px 6px; font-size: .8rem; color: var(--muted); }
+  /* Di layar sempit, ruang dua baris disediakan agar hitungan antrean tidak mendorong daftar. */
+  @media (max-width: 520px) { .status { min-height: calc(2.8em + 8px); } }
+  .status .pending { background: var(--warn-soft); color: var(--warn-ink); font-weight: 700; padding: 0 6px; border-radius: 4px; }
+  [role="tablist"] { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+  [role="tab"] { border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--muted); font-size: .9rem; padding-inline: 4px; }
+  [role="tab"][aria-selected="true"] { border-bottom-color: var(--accent); color: var(--ink); }
+  [role="tab"]:focus-visible { outline-offset: -4px; }
+  .search { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+  .search label { margin: 0; }
+  .search input { flex: 1; min-width: 0; }
+  /* Di HP mode lanskap, header yang menempel menyisakan terlalu sedikit ruang untuk daftar. */
+  @media (max-height: 500px) { header { position: static; } }
+
+  main { padding-bottom: 120px; }
+  .banner { padding: 8px 12px; background: var(--warn-soft); color: var(--warn-ink); font-size: .875rem; }
+  /* Menempel di bawah, bukan di atas daftar, agar barang yang akan diketuk tidak terdorong. */
+  #sync-error { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 1; }
+  body:has(#totalbar[hidden]) #sync-error { bottom: 0; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+  .toolbar button { flex: 1 1 140px; }
+  .list { background: var(--surface); }
+  .list > li { border-bottom: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 4px 12px 4px 0; }
+  .row.selected { background: var(--accent-soft); }
+  button.row-main {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; min-height: 60px; padding: 6px 4px 6px 12px;
+    border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400;
+  }
+  button.row-main:hover { background: var(--bg); }
+  button.row-main:active { background: var(--accent-soft); }
+  button.row-main:focus-visible { outline-offset: -3px; }
+  .row-info { display: block; flex: 1; min-width: 0; padding: 6px 0 6px 12px; }
+  .row-main .row-info { padding: 0; }
+  .name { display: block; font-weight: 600; }
+  .unit { display: block; font-size: .85rem; color: var(--muted); }
+  .price { display: block; font-size: 1.1rem; font-weight: 700; white-space: nowrap; text-align: right; }
+  .row-actions { display: flex; gap: 6px; }
+  .qtyline { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 0 0 6px 12px; }
+  .qtyline .price { margin-left: auto; font-size: 1rem; }
+  .qtyline strong { min-width: 2.5em; text-align: center; }
+
+  .state { padding: 32px 20px; text-align: center; background: var(--surface); }
+  .state p { margin-bottom: 12px; color: var(--muted); }
+  .state.error p { color: var(--danger); }
+
+  .totalbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding-bottom: env(safe-area-inset-bottom); background: var(--accent); }
+  .totalbar button {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    width: 100%; min-height: 76px; padding: 10px 16px;
+    border: 0; border-radius: 0; background: var(--accent); color: var(--on-accent); text-align: left;
+  }
+  .totalbar button:hover, .totalbar button:active { background: var(--accent-press); }
+  .totalbar button::before { content: ""; position: absolute; left: 12px; right: 12px; top: 6px; border-top: 2px dashed currentColor; opacity: .6; }
+  .totalbar button:focus-visible { outline-color: var(--on-accent); outline-offset: -5px; }
+  .totalbar strong { font-size: 1.75rem; white-space: nowrap; }
+
+  dialog {
+    width: min(560px, 100%); max-width: 100%; max-height: 92vh; max-height: 92dvh;
+    margin: auto auto 0; padding: 0;
+    border: 0; border-radius: 14px 14px 0 0;
+    background: var(--surface); color: var(--ink);
+  }
+  dialog::backdrop { background: rgb(10 14 16 / .6); }
+  @media (min-width: 600px) { dialog { margin: auto; border-radius: 14px; } }
+  .dlg-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .dlg-body { padding: 4px 16px 20px; }
+  .lines > li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .line-top { display: flex; justify-content: space-between; gap: 12px; }
+  .line-ctrl { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .line-ctrl label { margin: 0; }
+  .line-ctrl input { width: 64px; min-width: 48px; text-align: center; }
+  .line-ctrl .danger { margin-left: auto; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 8px; padding-top: 12px; border-top: 2px dashed var(--ink); font-weight: 700; }
+  .total strong { font-size: 1.9rem; }
+  .change { min-height: 1.6em; margin-top: 6px; font-size: 1.15rem; font-weight: 700; }
+  .change.short { color: var(--danger); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .actions .wide { grid-column: 1 / -1; }
+  .msg { margin-top: 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--bg); }
+  .msg:empty { display: none; }
+  .msg.error { background: var(--danger-soft); color: var(--danger); }
+  .msg.warn { background: var(--warn-soft); color: var(--warn-ink); }
+  .hint { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+  .settings-extra { margin-top: 20px; padding-top: 8px; border-top: 1px solid var(--line); }
+  textarea { width: 100%; min-height: 260px; font: 13px/1.35 ui-monospace, Consolas, monospace; white-space: pre; overflow-wrap: normal; }
+
+  #toast {
+    position: fixed; inset: auto 12px 96px 12px; max-width: 520px; margin: 0 auto; padding: 12px 16px;
+    border: 0; border-radius: var(--radius); background: var(--ink); color: var(--surface);
+  }
+  #toast.error { background: var(--danger); }
+  #toast:empty { display: none; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left; vertical-align: top; }
+  th:last-child, td:last-child { text-align: right; white-space: nowrap; }
+  th:nth-child(2), td.keep { white-space: nowrap; }
+
+  /* Dirender di luar layar supaya tinggi struk bisa diukur sebelum dicetak. */
+  #print-area { position: absolute; left: -9999px; top: 0; color: #000; background: #fff; }
+  #print-area.receipt { width: 58mm; padding: 3mm 5mm 6mm; font: 11px/1.35 Arial, Helvetica, sans-serif; }
+  #print-area.pricelist { width: 186mm; font: 10pt/1.25 Arial, Helvetica, sans-serif; }
+  .receipt .center { text-align: center; }
+  .receipt .shop { font-size: 14px; font-weight: 700; }
+  .receipt .rule { border-top: 1px dashed #000; margin: 1.5mm 0; }
+  .receipt .lr { display: flex; justify-content: space-between; gap: 2mm; }
+  .receipt .lr span:last-child { text-align: right; white-space: nowrap; }
+  .receipt .big { font-size: 13px; font-weight: 700; }
+  .pricelist h2 { font-size: 14pt; margin-bottom: 2mm; }
+  .pricelist th, .pricelist td { border-bottom: 1px solid #000; padding: 1mm; }
+  .pricelist tr { break-inside: avoid; }
+  .pricelist.two { column-count: 2; column-gap: 8mm; }
+  .pricelist.two h2, .pricelist.two p { column-span: all; }
+  #print-area.pricelist.dense { font-size: 8.5pt; }
+  .pricelist.dense th, .pricelist.dense td { padding: .4mm 1mm; }
+
+  @media print {
+    :root, :root[data-theme="dark"] { color-scheme: light; }
+    html, body { margin: 0; padding: 0; background: #fff; }
+    body > :not(#print-area) { display: none !important; }
+    #print-area { position: static; }
+    #print-area.pricelist { width: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button:active, label.check:active { transform: none; }
+  }
+</style>
+<style id="page-rule"></style>
+</head>
+<body>
+<header>
+  <div class="titlebar">
+    <h1 id="shop-name">Daftar Harga Warung</h1>
+    <button type="button" id="btn-sync">Sinkron</button>
+    <button type="button" id="btn-settings" class="icon" aria-label="Pengaturan" title="Pengaturan">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4">
+        <circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2"/>
+        <path d="M12 2v3.5M12 18.5V22M2 12h3.500M18.500 12H22M4.900 4.900l2.5 2.5M16.600 16.600l2.5 2.5M4.900 19.100l2.5-2.5M16.600 7.400l2.500-2.500"/>
+      </svg>
+    </button>
+  </div>
+  <p class="status" aria-live="polite">
+    <span id="st-conn"></span>
+    <span id="st-sync"></span>
+    <span id="st-pending" class="pending" hidden></span>
+  </p>
+  <nav aria-label="Menu utama">
+    <div role="tablist" aria-label="Menu utama">
+      <button type="button" role="tab" id="tab-hitung" aria-controls="panel-hitung" aria-selected="true">Daftar &amp; Hitung</button>
+      <button type="button" role="tab" id="tab-kelola" aria-controls="panel-kelola" aria-selected="false" tabindex="-1">Kelola Barang</button>
+      <button type="button" role="tab" id="tab-riwayat" aria-controls="panel-riwayat" aria-selected="false" tabindex="-1">Riwayat</button>
+    </div>
+  </nav>
+  <div class="search" id="search-wrap">
+    <label for="search">Cari</label>
+    <input type="search" id="search" placeholder="Nama, satuan, atau alias" autocomplete="off" enterkeyhint="search">
+  </div>
+</header>
+
+<main>
+  <section role="tabpanel" id="panel-hitung" aria-labelledby="tab-hitung">
+    <ul class="list" id="list-hitung"></ul>
+    <div class="state" id="state-hitung" hidden></div>
+  </section>
+
+  <section role="tabpanel" id="panel-kelola" aria-labelledby="tab-kelola" hidden>
+    <div class="toolbar">
+      <button type="button" class="primary" id="btn-add">+ Tambah Barang</button>
+      <button type="button" id="btn-pricelist">Cetak Daftar Harga</button>
+    </div>
+    <ul class="list" id="list-kelola"></ul>
+    <div class="state" id="state-kelola" hidden></div>
+  </section>
+
+  <section role="tabpanel" id="panel-riwayat" aria-labelledby="tab-riwayat" hidden>
+    <ul class="list" id="list-riwayat"></ul>
+    <div class="state" id="state-riwayat" hidden></div>
+  </section>
+
+  <p class="banner" id="sync-error" role="alert" hidden></p>
+</main>
+
+<footer class="totalbar" id="totalbar">
+  <button type="button" id="btn-total" aria-haspopup="dialog">
+    <span><span id="bar-count"></span><span class="sr-only">, buka ringkasan belanja</span></span>
+    <strong id="bar-total">Rp 0</strong>
+  </button>
+</footer>
+
+<dialog id="dlg-cart" aria-labelledby="cart-title">
+  <div class="dlg-head"><h2 id="cart-title">Ringkasan Belanja</h2><button type="button" data-close>Tutup</button></div>
+  <div class="dlg-body">
+    <div class="state" id="cart-empty">
+      <p>Keranjang masih kosong. Tutup panel ini lalu ketuk barang yang dibeli.</p>
+    </div>
+    <div id="cart-content">
+      <ul class="lines" id="cart-lines"></ul>
+      <p class="total"><span>Total</span><strong id="cart-total"></strong></p>
+      <label for="paid">Uang Dibayar (opsional)</label>
+      <input id="paid" inputmode="numeric" autocomplete="off" placeholder="Contoh: 50.000">
+      <p class="change" id="change" aria-live="polite"></p>
+      <p class="msg error" id="cart-msg" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="primary wide" id="btn-save">Simpan Catatan</button>
+        <button type="button" id="btn-print-cart">Cetak Struk</button>
+        <button type="button" id="btn-copy-cart">Salin Struk (Teks)</button>
+        <button type="button" class="danger wide" id="btn-clear">Kosongkan</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-detail" aria-labelledby="detail-title">
+  <div class="dlg-head"><h2 id="detail-title">Rincian Transaksi</h2><button type="button" data-close>Tutup</button></div>
+  <div class="dlg-body">
+    <p class="msg" id="detail-status" role="status"></p>
+    <p class="hint" id="detail-time"></p>
+    <ul class="lines" id="detail-lines"></ul>
+    <p class="total"><span>Total</span><strong id="detail-total"></strong></p>
+    <p class="change" id="detail-change"></p>
+    <div class="actions">
+      <button type="button" class="primary" id="btn-print-detail">Cetak Struk</button>
+      <button type="button" id="btn-copy-detail">Salin Struk (Teks)</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-item" aria-labelledby="item-title">
+  <div class="dlg-head"><h2 id="item-title">Tambah Barang</h2><button type="button" data-close>Batal</button></div>
+  <form class="dlg-body" id="item-form" novalidate>
+    <label for="f-nama">Nama Barang</label>
+    <input id="f-nama" maxlength="100" autocomplete="off">
+    <label for="f-satuan">Satuan</label>
+    <input id="f-satuan" maxlength="30" list="satuan-list" autocomplete="off" placeholder="pcs, ecer, renceng, pack, dus, kg">
+    <datalist id="satuan-list">
+      <option value="pcs"></option><option value="ecer"></option><option value="renceng"></option><option value="pack"></option>
+      <option value="dus"></option><option value="kg"></option><option value="liter"></option><option value="tabung"></option>
+    </datalist>
+    <label for="f-harga">Harga (Rp)</label>
+    <input id="f-harga" inputmode="numeric" autocomplete="off">
+    <label for="f-alias">Alias Pencarian (opsional)</label>
+    <input id="f-alias" maxlength="200" autocomplete="off" aria-describedby="alias-hint">
+    <p class="hint" id="alias-hint">Singkatan atau kata kunci, pisahkan dengan koma.</p>
+    <p class="msg" id="item-msg" role="alert"></p>
+    <div class="actions"><button type="submit" class="primary wide" id="btn-item-save">Simpan Barang</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-settings" aria-labelledby="settings-title">
+  <div class="dlg-head"><h2 id="settings-title">Pengaturan</h2><button type="button" data-close>Tutup</button></div>
+  <div class="dlg-body">
+    <label class="check"><input type="checkbox" id="s-dark">Mode gelap</label>
+    <form id="settings-form" novalidate>
+      <label for="s-nama">Nama Warung</label>
+      <input id="s-nama" maxlength="60" autocomplete="off">
+      <label for="s-url">URL Web App Google Apps Script</label>
+      <input id="s-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+      <label for="s-token">Token / Kode Akses</label>
+      <input id="s-token" type="password" autocomplete="off" spellcheck="false">
+      <label class="check"><input type="checkbox" id="s-show">Tampilkan token</label>
+      <p class="msg" id="settings-msg" role="status"></p>
+      <div class="actions"><button type="submit" class="primary wide" id="btn-connect">Tes Koneksi &amp; Simpan</button></div>
+    </form>
+    <div class="settings-extra">
+      <div class="actions">
+        <button type="button" class="wide" id="btn-link">Salin Link untuk HP Lain</button>
+        <button type="button" class="wide" id="btn-reset">Segarkan / Reset Cache Lokal</button>
+        <button type="button" class="wide" id="btn-backup">Download Backup JSON</button>
+      </div>
+      <p class="hint" id="app-version"></p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-pricelist" aria-labelledby="pricelist-title">
+  <div class="dlg-head"><h2 id="pricelist-title">Daftar Harga</h2><button type="button" data-close>Tutup</button></div>
+  <div class="dlg-body">
+    <div class="actions"><button type="button" class="primary wide" id="btn-print-list">Cetak</button></div>
+    <div id="pricelist-preview"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-copy" aria-labelledby="copy-title">
+  <div class="dlg-head"><h2 id="copy-title">Salin Manual</h2><button type="button" data-close>Tutup</button></div>
+  <div class="dlg-body">
+    <label for="copy-text">Browser menolak menyalin otomatis. Tekan lama teks di bawah lalu pilih Salin.</label>
+    <textarea id="copy-text" readonly></textarea>
+  </div>
+</dialog>
+
+<div id="toast" popover="manual" role="status"></div>
+<div id="print-area" aria-hidden="true"></div>
+
+<script>
+'use strict';
+
+// Naikkan setiap kali mengunggah perbaikan ke GitHub Pages.
+const APP_VERSION = '1.0.0';
+
+const KEY = { config: 'kw_config', cache: 'kw_cache', pending: 'kw_pending', cart: 'kw_cart' };
+const REQUEST_TIMEOUT_MS = 25000;
+
+const $ = (id) => document.getElementById(id);
+
+function load(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value === null ? fallback : value;
+  } catch (err) {
+    return fallback;
+  }
+}
+
+function store(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+const state = {
+  config: Object.assign({ nama: '', url: '', token: '', tema: '' }, load(KEY.config, {})),
+  items: [],
+  history: [],
+  cart: load(KEY.cart, []),
+  lastSync: 0,
+  error: '',
+  syncing: null,
+  flushing: null,
+  revision: 0,
+  paid: '',
+  detail: null,
+  editing: null,
+  duplicateAccepted: ''
+};
+
+const notLinked = () => !state.config.url;
+const getPending = () => load(KEY.pending, []);
+const number = (n) => Math.round(n).toLocaleString('id-ID');
+const rupiah = (n) => 'Rp ' + number(n);
+const digits = (text) => Number(String(text).replace(/\D/g, ''));
+const sumLines = (lines) => lines.reduce((sum, l) => sum + Math.round(l.qty * l.harga), 0);
+const byName = (a, b) => a.nama.localeCompare(b.nama, 'id') || a.satuan.localeCompare(b.satuan, 'id');
+const newId = (prefix) => prefix + '-' + Date.now().toString(36).toUpperCase() + '-' +
+  Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+
+function formatTime(value) {
+  const date = new Date(value);
+  if (isNaN(date.getTime())) return '';
+  return date.toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Semua teks dinamis masuk lewat text node, tidak pernah lewat innerHTML. */
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (key === 'text') node.textContent = value;
+    else if (key === 'class') node.className = value;
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
+const ICONS = {
+  edit: 'M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z',
+  trash: 'M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z'
+};
+
+function iconButton(name, label, cls) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('fill', 'currentColor');
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return el('button', { type: 'button', class: 'icon ' + cls, 'aria-label': label, title: label }, svg);
+}
+
+let toastTimer = 0;
+function toast(message, isError) {
+  const box = $('toast');
+  box.textContent = message;
+  box.className = isError ? 'error' : '';
+  if (box.showPopover) {
+    // Dibuka ulang supaya tampil di atas dialog yang sedang terbuka.
+    if (box.matches(':popover-open')) box.hidePopover();
+    box.showPopover();
+  }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    if (box.hidePopover) box.hidePopover();
+    box.textContent = '';
+  }, isError ? 7000 : 3500);
+}
+
+class ApiError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+async function request(url, options) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
+  let text;
+  try {
+    const response = await fetch(url, Object.assign({ signal: abort.signal }, options));
+    text = await response.text();
+  } catch (err) {
+    throw new ApiError('NETWORK', 'Tidak bisa menghubungi Google Sheets. Periksa internet, URL, dan akses deployment (Anyone).');
+  } finally {
+    clearTimeout(timer);
+  }
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (err) {
+    throw new ApiError('NOT_JSON', 'Balasan server bukan JSON. Pastikan URL berakhiran /exec dan aksesnya Anyone.');
+  }
+  if (!data || data.ok !== true) {
+    throw new ApiError((data && data.error) || 'SERVER_ERROR', (data && data.message) || 'Google Sheets menolak permintaan.');
+  }
+  return data;
+}
+
+function apiGet(config) {
+  const url = new URL(config.url);
+  url.searchParams.set('token', config.token);
+  url.searchParams.set('t', Date.now());
+  return request(url.href, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+}
+
+function apiPost(payload) {
+  return request(state.config.url, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ token: state.config.token }, payload))
+  });
+}
+
+function saveCache() {
+  if (notLinked()) return;
+  store(KEY.cache, { url: state.config.url, barang: state.items, riwayat: state.history, lastSync: state.lastSync });
+}
+
+function applyServerData(data) {
+  state.items = data.barang || [];
+  state.history = data.riwayat || [];
+  state.lastSync = Date.now();
+  state.error = '';
+  saveCache();
+  refreshCartPrices();
+}
+
+function flushPending() {
+  if (state.flushing) return state.flushing;
+  state.flushing = (async () => {
+    const tried = new Set();
+    let next;
+    while ((next = getPending().find((t) => !tried.has(t.id_transaksi)))) {
+      const id = next.id_transaksi;
+      tried.add(id);
+      try {
+        await apiPost({ action: 'save_transaction', transaction: next });
+      } catch (err) {
+        // Satu catatan yang ditolak tidak boleh menahan antrean di belakangnya.
+        if (err.code === 'BAD_REQUEST') continue;
+        throw err;
+      }
+      store(KEY.pending, getPending().filter((t) => t.id_transaksi !== id));
+      state.history = [next, ...state.history.filter((h) => h.id_transaksi !== id)];
+      state.revision++;
+      saveCache();
+    }
+  })().finally(() => {
+    state.flushing = null;
+    renderStatus();
+    renderHistory();
+  });
+  return state.flushing;
+}
+
+function sync(quiet) {
+  if (notLinked()) {
+    openSettings();
+    settingsMessage('Belum tersambung ke Google Sheets. Isi URL Web App dan token untuk sinkron.', 'warn');
+    $('s-url').focus();
+    return Promise.resolve();
+  }
+  if (state.syncing) return state.syncing;
+  const url = state.config.url;
+  state.syncing = (async () => {
+    try {
+      await flushPending();
+      let data;
+      let revision;
+      // Ambil ulang jika ada perubahan lokal selama data sedang diunduh.
+      do {
+        revision = state.revision;
+        data = await apiGet(state.config);
+      } while (revision !== state.revision);
+      if (url !== state.config.url) return;
+      applyServerData(data);
+      if (!quiet) toast('Daftar harga sudah diperbarui.');
+    } catch (err) {
+      if (url !== state.config.url) return;
+      state.error = err.message;
+      if (!quiet) toast('Gagal sinkron: ' + err.message, true);
+    }
+  })().finally(() => {
+    state.syncing = null;
+    renderAll();
+  });
+  renderAll();
+  return state.syncing;
+}
+
+const normalize = (text) => String(text || '').toLowerCase().normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Jarak edit dengan tukar huruf bersebelahan, untuk toleransi salah ketik. */
+function distance(a, b) {
+  const d = [Array.from({ length: b.length + 1 }, (_, j) => j)];
+  for (let i = 1; i <= a.length; i++) {
+    d[i] = [i];
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/** Skor kecocokan: makin kecil makin relevan, -1 berarti tidak cocok. */
+function matchScore(item, query) {
+  const hay = normalize(item.nama + ' ' + item.satuan + ' ' + item.alias);
+  const words = hay.split(' ');
+  if (hay.replace(/ /g, '').includes(query.replace(/ /g, ''))) {
+    return normalize(item.nama).startsWith(query) ? 0 : 1;
+  }
+  let score = 2;
+  for (const token of query.split(' ')) {
+    if (hay.includes(token)) continue;
+    // Kata pendek dan angka harus tepat agar "250" tidak cocok dengan "350".
+    const allowed = /\d/.test(token) || token.length < 3 ? 0 : token.length < 7 ? 1 : 2;
+    const best = Math.min(...words.map((w) => Math.min(
+      distance(token, w),
+      w.length > token.length ? distance(token, w.slice(0, token.length)) : Infinity
+    )));
+    if (best > allowed) return -1;
+    score += best;
+  }
+  return score;
+}
+
+function visibleItems() {
+  const query = normalize($('search').value);
+  if (!query) return [...state.items].sort(byName);
+  return state.items
+    .map((item) => ({ item, score: matchScore(item, query) }))
+    .filter((r) => r.score >= 0)
+    .sort((a, b) => a.score - b.score || byName(a.item, b.item))
+    .map((r) => r.item);
+}
+
+function showState(id, message, isError, actionLabel, action) {
+  const box = $(id);
+  box.hidden = !message;
+  box.className = 'state' + (isError ? ' error' : '');
+  box.replaceChildren();
+  if (!message) return;
+  box.append(el('p', { text: message }));
+  if (actionLabel) {
+    const button = el('button', { type: 'button', text: actionLabel });
+    button.addEventListener('click', action);
+    box.append(button);
+  }
+}
+
+function catalogState(id, shown) {
+  if (shown) return showState(id, '');
+  if (notLinked()) {
+    return showState(id, 'Belum tersambung ke Google Sheets.', false, 'Buka Pengaturan', openSettings);
+  }
+  if (state.items.length) {
+    return showState(id, 'Tidak ada barang yang cocok dengan "' + $('search').value + '".', false, 'Hapus Pencarian', () => {
+      $('search').value = '';
+      renderCatalog();
+      $('search').focus();
+    });
+  }
+  if (state.syncing) return showState(id, 'Mengambil daftar harga dari Google Sheets...');
+  if (state.error) return showState(id, 'Daftar harga belum bisa diambil. ' + state.error, true, 'Coba Lagi', () => sync());
+  if (!state.lastSync) {
+    return showState(id, 'Belum ada daftar harga di HP ini. Sambungkan internet lalu tekan Sinkron.', false, 'Sinkron Sekarang', () => sync());
+  }
+  showState(id, 'Daftar barang masih kosong.', false, 'Tambah Barang', () => openItemForm(null));
+}
+
+const cartLine = (id) => state.cart.find((l) => l.id === id);
+
+function setQty(item, qty) {
+  qty = Math.max(0, Math.min(9999, Math.floor(qty) || 0));
+  const line = cartLine(item.id);
+  if (!qty) state.cart = state.cart.filter((l) => l.id !== item.id);
+  else if (line) line.qty = qty;
+  else state.cart.push({ id: item.id, nama: item.nama, satuan: item.satuan, harga: item.harga, qty });
+  // Uang pelanggan sebelumnya tidak boleh terbawa ke keranjang berikutnya.
+  if (!state.cart.length) state.paid = '';
+  store(KEY.cart, state.cart);
+  renderTotalBar();
+}
+
+function refreshCartPrices() {
+  let changed = false;
+  for (const line of state.cart) {
+    const item = state.items.find((i) => i.id === line.id);
+    if (!item) continue;
+    if (item.harga !== line.harga) changed = true;
+    Object.assign(line, { nama: item.nama, satuan: item.satuan, harga: item.harga });
+  }
+  store(KEY.cart, state.cart);
+  if (changed) toast('Harga barang di keranjang ikut diperbarui.');
+}
+
+function itemRow(item) {
+  const line = cartLine(item.id);
+  const label = item.nama + ' ' + item.satuan;
+  const main = el('button', { type: 'button', class: 'row-main', 'data-act': 'main', 'aria-label': 'Tambah 1 ' + label + ', ' + rupiah(item.harga) },
+    el('span', { class: 'row-info' }, el('span', { class: 'name', text: item.nama }), el('span', { class: 'unit', text: item.satuan })),
+    el('span', { class: 'price', text: rupiah(item.harga) }));
+  const plus = el('button', { type: 'button', class: 'icon', 'data-act': 'plus', 'aria-label': 'Tambah ' + label, text: '+' });
+  const row = el('li', { class: 'row' + (line ? ' selected' : ''), 'data-id': item.id }, main, plus);
+  if (line) {
+    row.append(el('div', { class: 'qtyline' },
+      el('button', { type: 'button', class: 'icon', 'data-act': 'minus', 'aria-label': 'Kurangi ' + label, text: '−' }),
+      el('strong', { text: line.qty + ' ×' }),
+      el('span', { class: 'price', text: rupiah(line.qty * item.harga) })));
+  }
+  return row;
+}
+
+function manageRow(item) {
+  const label = item.nama + ' ' + item.satuan;
+  const edit = iconButton('edit', 'Edit ' + label, '');
+  const remove = iconButton('trash', 'Hapus ' + label, 'danger');
+  edit.addEventListener('click', () => openItemForm(item));
+  remove.addEventListener('click', () => deleteItem(item, remove));
+  return el('li', { class: 'row' },
+    el('div', { class: 'row-info' },
+      el('span', { class: 'name', text: item.nama }),
+      el('span', { class: 'unit', text: item.satuan + (item.alias ? ' (' + item.alias + ')' : '') }),
+      el('strong', { text: rupiah(item.harga) })),
+    el('div', { class: 'row-actions' }, edit, remove));
+}
+
+function renderCatalog() {
+  const items = visibleItems();
+  $('list-hitung').replaceChildren(...items.map(itemRow));
+  $('list-kelola').replaceChildren(...items.map(manageRow));
+  catalogState('state-hitung', items.length);
+  catalogState('state-kelola', items.length);
+}
+
+function renderTotalBar() {
+  const count = state.cart.reduce((sum, l) => sum + l.qty, 0);
+  $('bar-count').textContent = count ? count + ' barang, lihat rincian' : 'Belum ada barang dipilih';
+  $('bar-total').textContent = rupiah(sumLines(state.cart));
+}
+
+function historyEntries() {
+  const pending = getPending();
+  const waiting = new Set(pending.map((t) => t.id_transaksi));
+  return [
+    ...pending.map((t) => Object.assign({ waiting: true }, t)),
+    ...state.history.filter((t) => !waiting.has(t.id_transaksi))
+  ].sort((a, b) => new Date(b.waktu) - new Date(a.waktu));
+}
+
+function renderHistory() {
+  const entries = historyEntries();
+  $('list-riwayat').replaceChildren(...entries.map((trx) => {
+    const count = trx.rincian_item.reduce((sum, l) => sum + Number(l.qty), 0);
+    const button = el('button', { type: 'button', class: 'row-main' },
+      el('span', { class: 'row-info' },
+        el('span', { class: 'name', text: formatTime(trx.waktu) }),
+        el('span', { class: 'unit', text: count + ' barang' + (trx.waiting ? ', belum terkirim' : '') })),
+      el('span', { class: 'price', text: rupiah(trx.total) }));
+    button.addEventListener('click', () => openDetail(trx));
+    return el('li', null, button);
+  }));
+  if (entries.length) showState('state-riwayat', '');
+  else if (state.syncing) showState('state-riwayat', 'Mengambil riwayat dari Google Sheets...');
+  else if (state.error) showState('state-riwayat', 'Riwayat belum bisa diambil. ' + state.error, true, 'Coba Lagi', () => sync());
+  else showState('state-riwayat', 'Belum ada catatan. Catatan muncul di sini setelah menekan Simpan Catatan.');
+}
+
+function renderStatus() {
+  const pending = getPending().length;
+  let connection = 'Belum sinkron';
+  if (notLinked()) connection = 'Belum tersambung';
+  else if (state.syncing) connection = 'Menyinkronkan...';
+  else if (!navigator.onLine) connection = 'Offline';
+  else if (state.error) connection = 'Gagal sinkron';
+  else if (state.lastSync) connection = 'Tersambung';
+  $('st-conn').textContent = connection;
+  $('st-sync').textContent = !notLinked() && state.lastSync ? 'Terakhir ' + formatTime(state.lastSync) : '';
+  $('st-pending').textContent = pending + ' catatan menunggu dikirim';
+  $('st-pending').hidden = !pending;
+  $('btn-sync').disabled = Boolean(state.syncing);
+  const showError = Boolean(state.error) && state.items.length > 0 && !state.syncing;
+  $('sync-error').hidden = !showError;
+  $('sync-error').textContent = showError ? 'Memakai daftar harga tersimpan di HP. ' + state.error : '';
+}
+
+function renderAll() {
+  const name = state.config.nama || 'Daftar Harga Warung';
+  $('shop-name').textContent = name;
+  document.title = name;
+  renderStatus();
+  renderCatalog();
+  renderTotalBar();
+  renderHistory();
+  if ($('dlg-cart').open) renderCart();
+}
+
+function renderCart() {
+  $('cart-empty').hidden = state.cart.length > 0;
+  $('cart-content').hidden = state.cart.length === 0;
+  $('cart-lines').replaceChildren(...state.cart.map((line) => {
+    const label = line.nama + ' ' + line.satuan;
+    const minus = el('button', { type: 'button', class: 'icon', 'aria-label': 'Kurangi ' + label, text: '−' });
+    const qtyId = 'qty-' + line.id;
+    const input = el('input', { id: qtyId, inputmode: 'numeric', 'aria-label': 'Qty ' + label, value: line.qty });
+    const plus = el('button', { type: 'button', class: 'icon', 'aria-label': 'Tambah ' + label, text: '+' });
+    const remove = el('button', { type: 'button', class: 'danger', 'aria-label': 'Hapus ' + label + ' dari keranjang', text: 'Hapus' });
+    const change = (qty, focusLabel) => {
+      setQty(line, qty);
+      renderCatalog();
+      renderCart();
+      const again = focusLabel && $('cart-lines').querySelector('[aria-label="' + CSS.escape(focusLabel) + '"]');
+      if (again) again.focus();
+    };
+    minus.addEventListener('click', () => change(line.qty - 1, 'Kurangi ' + label));
+    plus.addEventListener('click', () => change(line.qty + 1, 'Tambah ' + label));
+    remove.addEventListener('click', () => change(0));
+    input.addEventListener('change', () => {
+      // "1,5" tidak boleh terbaca sebagai 15, jadi hanya angka bulat yang diterima.
+      const typed = input.value.trim();
+      const whole = /^\d+$/.test(typed);
+      if (typed && !whole) toast('Qty harus angka bulat. "' + typed + '" tidak dipakai.', true);
+      change(whole && Number(typed) ? Number(typed) : line.qty);
+    });
+    return el('li', null,
+      el('div', { class: 'line-top' },
+        el('div', null, el('span', { class: 'name', text: line.nama }), el('span', { class: 'unit', text: line.satuan + ' @ ' + rupiah(line.harga) })),
+        el('strong', { class: 'price', text: rupiah(line.qty * line.harga) })),
+      el('div', { class: 'line-ctrl' }, el('label', { for: qtyId, text: 'Qty' }), minus, input, plus, remove));
+  }));
+  $('cart-total').textContent = rupiah(sumLines(state.cart));
+  $('paid').value = state.paid ? number(state.paid) : '';
+  renderChange();
+}
+
+function changeText(total, paid) {
+  if (!paid) return '';
+  return paid >= total ? 'Kembalian ' + rupiah(paid - total) : 'Kurang ' + rupiah(total - paid);
+}
+
+function renderChange() {
+  const total = sumLines(state.cart);
+  $('change').textContent = changeText(total, state.paid);
+  $('change').classList.toggle('short', Boolean(state.paid) && state.paid < total);
+}
+
+function cartReceipt() {
+  const lines = state.cart.map(({ nama, satuan, qty, harga }) => ({ nama, satuan, qty, harga }));
+  return { waktu: new Date().toISOString(), rincian_item: lines, total: sumLines(lines), paid: state.paid };
+}
+
+function clearCart() {
+  state.cart = [];
+  state.paid = '';
+  $('cart-msg').textContent = '';
+  store(KEY.cart, state.cart);
+  renderCatalog();
+  renderTotalBar();
+  renderCart();
+}
+
+function detailStatus(message, kind) {
+  $('detail-status').textContent = message;
+  $('detail-status').className = 'msg ' + (kind || '');
+}
+
+function openDetail(trx, title) {
+  state.detail = trx;
+  $('detail-title').textContent = title || 'Rincian Transaksi';
+  $('detail-time').textContent = formatTime(trx.waktu);
+  $('detail-lines').replaceChildren(...trx.rincian_item.map((l) => el('li', { class: 'line-top' },
+    el('div', null, el('span', { class: 'name', text: l.nama }), el('span', { class: 'unit', text: l.qty + ' ' + l.satuan + ' × ' + rupiah(l.harga) })),
+    el('strong', { class: 'price', text: rupiah(l.qty * l.harga) }))));
+  $('detail-total').textContent = rupiah(trx.total);
+  $('detail-change').textContent = trx.paid ? 'Dibayar ' + rupiah(trx.paid) + ', ' + changeText(trx.total, trx.paid).toLowerCase() : '';
+  detailStatus(trx.waiting ? 'Belum terkirim ke Google Sheets. Tekan Sinkron saat internet tersambung.' : '', 'warn');
+  $('dlg-detail').showModal();
+}
+
+async function saveNote() {
+  if (!state.cart.length) return;
+  const receipt = cartReceipt();
+  const paid = receipt.paid;
+  const trx = { id_transaksi: newId('TRX'), waktu: receipt.waktu, rincian_item: receipt.rincian_item, total: receipt.total };
+
+  if (!store(KEY.pending, [...getPending(), trx])) {
+    $('cart-msg').textContent = 'Penyimpanan HP penuh atau diblokir, catatan BELUM disimpan. Keranjang tidak dikosongkan.';
+    return;
+  }
+  state.revision++;
+  clearCart();
+  $('dlg-cart').close();
+  openDetail(Object.assign({ paid }, trx), 'Catatan Disimpan');
+  renderHistory();
+  renderStatus();
+
+  detailStatus('Mengirim ke Google Sheets...');
+  let failure = '';
+  try {
+    await flushPending();
+  } catch (err) {
+    failure = err.message;
+  }
+  const waiting = getPending().some((t) => t.id_transaksi === trx.id_transaksi);
+  const message = waiting
+    ? 'Belum terkirim. Catatan aman di antrean HP ini. ' + failure
+    : 'Tersimpan di Google Sheets.';
+  if ($('dlg-detail').open && state.detail.id_transaksi === trx.id_transaksi) detailStatus(message, waiting ? 'warn' : '');
+  else toast(message, waiting);
+}
+
+function openItemForm(item) {
+  if (notLinked()) {
+    openSettings();
+    return settingsMessage('Sambungkan ke Google Sheets dulu supaya barang tersimpan.', 'warn');
+  }
+  state.editing = item ? Object.assign({ isNew: false }, item) : { isNew: true, id: newId('BRG') };
+  state.duplicateAccepted = '';
+  $('item-title').textContent = item ? 'Edit Barang' : 'Tambah Barang';
+  $('f-nama').value = item ? item.nama : '';
+  $('f-satuan').value = item ? item.satuan : '';
+  $('f-harga').value = item ? number(item.harga) : '';
+  $('f-alias').value = item ? item.alias : '';
+  formMessage('');
+  $('btn-item-save').disabled = false;
+  $('btn-item-save').textContent = 'Simpan Barang';
+  $('dlg-item').showModal();
+  $('f-nama').focus();
+}
+
+function formMessage(message, kind) {
+  $('item-msg').textContent = message;
+  $('item-msg').className = 'msg ' + (kind || 'error');
+}
+
+async function submitItem(event) {
+  event.preventDefault();
+  const editing = state.editing;
+  const item = {
+    id: editing.id,
+    nama: $('f-nama').value.trim(),
+    satuan: $('f-satuan').value.trim(),
+    harga: digits($('f-harga').value),
+    alias: $('f-alias').value.trim()
+  };
+  const missing = !item.nama ? 'f-nama' : !item.satuan ? 'f-satuan' : !item.harga ? 'f-harga' : '';
+  if (missing) {
+    formMessage('Nama, satuan, dan harga (lebih dari 0) wajib diisi.');
+    $(missing).focus();
+    return;
+  }
+
+  const combo = normalize(item.nama) + '|' + normalize(item.satuan);
+  const duplicate = state.items.find((i) => i.id !== item.id && normalize(i.nama) + '|' + normalize(i.satuan) === combo);
+  if (duplicate && state.duplicateAccepted !== combo) {
+    state.duplicateAccepted = combo;
+    formMessage(duplicate.nama + ' (' + duplicate.satuan + ') sudah ada dengan harga ' + rupiah(duplicate.harga) + '. Tekan Tetap Simpan jika memang ingin ganda.', 'warn');
+    $('btn-item-save').textContent = 'Tetap Simpan';
+    return;
+  }
+
+  const button = $('btn-item-save');
+  button.disabled = true;
+  button.textContent = 'Menyimpan...';
+  formMessage('');
+  try {
+    const saved = (await apiPost({ action: editing.isNew ? 'add_item' : 'update_item', item })).item;
+    state.revision++;
+    const index = state.items.findIndex((i) => i.id === saved.id);
+    if (index < 0) state.items.push(saved);
+    else state.items[index] = saved;
+    saveCache();
+    refreshCartPrices();
+    if (state.editing === editing) $('dlg-item').close();
+    renderAll();
+    toast('Tersimpan di Google Sheets.');
+  } catch (err) {
+    const message = 'BELUM tersimpan di Google Sheets. ' + err.message;
+    if (!$('dlg-item').open || state.editing !== editing) return toast(message, true);
+    formMessage(message);
+    button.disabled = false;
+    button.textContent = 'Coba Simpan Lagi';
+  }
+}
+
+async function deleteItem(item, button) {
+  if (!confirm('Hapus ' + item.nama + ' (' + item.satuan + ')?' + ' Barang juga hilang dari Google Sheets.')) return;
+  button.disabled = true;
+  try {
+    await apiPost({ action: 'delete_item', id: item.id });
+    state.revision++;
+    state.items = state.items.filter((i) => i.id !== item.id);
+    setQty(item, 0);
+    saveCache();
+    renderCatalog();
+    toast('Terhapus di Google Sheets.');
+    $('btn-add').focus();
+  } catch (err) {
+    button.disabled = false;
+    toast('BELUM terhapus di Google Sheets. ' + err.message, true);
+  }
+}
+
+function receiptText(trx) {
+  const width = 32;
+  const wrap = (text) => {
+    const out = [];
+    let line = '';
+    for (const word of String(text).split(/\s+/).filter(Boolean)) {
+      let rest = word;
+      if (line && line.length + 1 + rest.length > width) {
+        out.push(line);
+        line = '';
+      }
+      while (rest.length > width) {
+        out.push(rest.slice(0, width));
+        rest = rest.slice(width);
+      }
+      line = line ? line + ' ' + rest : rest;
+    }
+    if (line) out.push(line);
+    return out;
+  };
+  const center = (text) => wrap(text).map((l) => ' '.repeat(Math.floor((width - l.length) / 2)) + l);
+  const sides = (left, right) => left.length + right.length < width
+    ? [left + ' '.repeat(width - left.length - right.length) + right]
+    : [left, right.padStart(width)];
+  const rule = '-'.repeat(width);
+  const out = [...center(state.config.nama || 'Warung'), ...center(formatTime(trx.waktu)), rule];
+  for (const l of trx.rincian_item) {
+    out.push(...wrap(l.nama + ' (' + l.satuan + ')'));
+    out.push(...sides('  ' + l.qty + ' x ' + number(l.harga), number(l.qty * l.harga)));
+  }
+  out.push(rule, ...sides('TOTAL', rupiah(trx.total)));
+  if (trx.paid) {
+    out.push(...sides('Dibayar', rupiah(trx.paid)));
+    out.push(...sides(trx.paid >= trx.total ? 'Kembalian' : 'Kurang', rupiah(Math.abs(trx.paid - trx.total))));
+  }
+  out.push('', ...center('Terima kasih'));
+  return out.join('\n');
+}
+
+function printReceipt(trx) {
+  const row = (left, right, cls) => el('div', { class: 'lr ' + (cls || '') }, el('span', { text: left }), el('span', { text: right }));
+  const rule = () => el('div', { class: 'rule' });
+  const area = $('print-area');
+  area.className = 'receipt';
+  area.replaceChildren(
+    el('div', { class: 'center shop', text: state.config.nama || 'Warung' }),
+    el('div', { class: 'center', text: formatTime(trx.waktu) }),
+    rule(),
+    ...trx.rincian_item.flatMap((l) => [
+      el('div', { text: l.nama + ' (' + l.satuan + ')' }),
+      row(l.qty + ' x ' + number(l.harga), number(l.qty * l.harga))
+    ]),
+    rule(),
+    row('TOTAL', rupiah(trx.total), 'big'));
+  if (trx.paid) {
+    area.append(
+      row('Dibayar', rupiah(trx.paid)),
+      row(trx.paid >= trx.total ? 'Kembalian' : 'Kurang', rupiah(Math.abs(trx.paid - trx.total))));
+  }
+  area.append(rule(), el('div', { class: 'center', text: 'Terima kasih' }));
+
+  // "size: 58mm auto" bukan CSS valid, jadi tinggi diukur dari isi struk.
+  // Minimal 60mm: halaman yang lebih pendek dari lebarnya dianggap lanskap.
+  const height = Math.max(60, Math.ceil(area.getBoundingClientRect().height * 25.4 / 96) + 2);
+  $('page-rule').textContent = '@page { size: 58mm ' + height + 'mm; margin: 0; }';
+  window.print();
+}
+
+function priceTable() {
+  return el('table', null,
+    el('thead', null, el('tr', null, el('th', { text: 'Nama Barang' }), el('th', { text: 'Satuan' }), el('th', { text: 'Harga' }))),
+    el('tbody', null, ...[...state.items].sort(byName).map((i) => el('tr', null,
+      // Satuan pendek tidak boleh terpotong; yang panjang tetap dilipat supaya tabel tidak meluap.
+      el('td', { text: i.nama }), el('td', { class: i.satuan.length <= 12 ? 'keep' : '', text: i.satuan }), el('td', { text: number(i.harga) })))));
+}
+
+function openPriceList() {
+  if (!state.items.length) return toast('Belum ada barang untuk dicetak.', true);
+  $('pricelist-preview').replaceChildren(priceTable());
+  $('dlg-pricelist').showModal();
+}
+
+function printPriceList() {
+  const area = $('print-area');
+  const count = state.items.length;
+  // Satu kolom A4 memuat sekitar 38 baris; 35 menyisakan ruang untuk nama yang terlipat.
+  area.className = 'pricelist' + (count > 35 ? ' two' : '') + (count > 140 ? ' dense' : '');
+  area.replaceChildren(
+    el('h2', { text: 'Daftar Harga ' + (state.config.nama || 'Warung') }),
+    el('p', { text: 'Dicetak ' + formatTime(Date.now()) + ', harga dalam rupiah' }),
+    priceTable());
+  $('page-rule').textContent = '@page { size: A4; margin: 12mm; }';
+  window.print();
+}
+
+async function copyText(text, done = 'Struk teks disalin.') {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(done);
+  } catch (err) {
+    $('copy-text').value = text;
+    $('dlg-copy').showModal();
+    $('copy-text').select();
+  }
+}
+
+function settingsMessage(message, kind) {
+  $('settings-msg').textContent = message;
+  $('settings-msg').className = 'msg ' + (kind || '');
+}
+
+function downloadBackup() {
+  const data = {
+    app_version: APP_VERSION,
+    dibuat: new Date().toISOString(),
+    nama_warung: state.config.nama,
+    barang: state.items,
+    riwayat: state.history,
+    pending: getPending()
+  };
+  const link = el('a', {
+    href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })),
+    download: 'backup-warung-' + new Date().toLocaleDateString('sv-SE') + '.json'
+  });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  settingsMessage('File backup diunduh.');
+}
+
+async function resetCache() {
+  if (!confirm('Hapus cache daftar barang di HP ini lalu muat ulang? Catatan yang menunggu dikirim dan pengaturan tetap disimpan.')) return;
+  const button = $('btn-reset');
+  button.disabled = true;
+  try {
+    // Cache baru dihapus setelah server terbukti bisa dihubungi.
+    if (!notLinked()) await apiGet(state.config);
+  } catch (err) {
+    button.disabled = false;
+    return settingsMessage('Cache tidak dihapus supaya daftar harga tetap bisa dipakai. ' + err.message, 'error');
+  }
+  localStorage.removeItem(KEY.cache);
+  try {
+    await fetch(location.href, { cache: 'reload' });
+  } catch (err) {
+    console.warn('Halaman terbaru belum bisa diunduh', err);
+  }
+  location.reload();
+}
+
+function isDark() {
+  return state.config.tema ? state.config.tema === 'gelap' : matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = isDark() ? '#181c1f' : '#ffffff';
+}
+
+function openSettings() {
+  $('s-dark').checked = isDark();
+  $('s-nama').value = state.config.nama;
+  $('s-url').value = state.config.url;
+  $('s-token').value = state.config.token;
+  $('s-show').checked = false;
+  $('s-token').type = 'password';
+  settingsMessage('');
+  $('btn-reset').disabled = false;
+  $('app-version').textContent = 'Versi aplikasi ' + APP_VERSION;
+  $('dlg-settings').showModal();
+}
+
+function clearData() {
+  state.items = [];
+  state.history = [];
+  state.lastSync = 0;
+  state.error = '';
+}
+
+function saveConfig(patch) {
+  const next = Object.assign({}, state.config, patch);
+  if (!store(KEY.config, next)) return false;
+  state.config = next;
+  return true;
+}
+
+function validUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(parsed.hostname);
+  } catch (err) {
+    return false;
+  }
+}
+
+function copySetupLink() {
+  if (notLinked()) return settingsMessage('Sambungkan dulu ke Google Sheets.', 'warn');
+  if (!location.protocol.startsWith('http')) return settingsMessage('Buka aplikasi dari alamat github.io dulu, baru salin link.', 'warn');
+  // Bagian setelah tanda # tidak ikut terkirim ke server tempat halaman disimpan.
+  const params = new URLSearchParams({ pasang: state.config.url, token: state.config.token, nama: state.config.nama });
+  return copyText(location.origin + location.pathname + '#' + params, 'Link disalin. Isinya kode akses, kirim ke keluarga saja.');
+}
+
+/** Hash sengaja dibiarkan di alamat, supaya ikon layar utama bisa menyambung ulang setelah data browser terhapus. */
+function applySetupLink() {
+  const hash = location.hash.slice(1);
+  const params = new URLSearchParams(hash);
+  const url = params.get('pasang');
+  const token = params.get('token');
+  // Link yang sudah pernah dipakai tidak boleh menimpa pengaturan yang diubah sesudahnya.
+  const used = state.config.pasang || [];
+  if (!url || !token || !validUrl(url) || (!notLinked() && used.includes(hash))) return;
+  const changedSheet = url !== state.config.url;
+  if (changedSheet && state.config.url && !confirm('Link ini menyambungkan aplikasi ke Google Sheets lain. Lanjutkan?')) return;
+  if (!saveConfig({ url, token, nama: params.get('nama') || '', pasang: [...used, hash] })) {
+    return toast('Penyimpanan browser diblokir. Buka link ini di Chrome atau Safari.', true);
+  }
+  if (changedSheet) clearCart();
+}
+
+async function submitSettings(event) {
+  event.preventDefault();
+  const nama = $('s-nama').value.trim();
+  const url = $('s-url').value.trim();
+  const token = $('s-token').value.trim();
+  const storageError = 'Penyimpanan browser diblokir, pengaturan tidak bisa disimpan.';
+
+  if (!url) {
+    const wasLive = !notLinked();
+    const waiting = getPending().length;
+    const note = waiting ? ' ' + waiting + ' catatan yang belum terkirim tetap disimpan dan dikirim saat URL diisi lagi.' : '';
+    if (wasLive && !confirm('URL dikosongkan, aplikasi tidak lagi tersambung ke Google Sheets.' + note + ' Lanjutkan?')) return;
+    if (!saveConfig({ nama, url: '', token: '' })) return settingsMessage(storageError, 'error');
+    if (wasLive) {
+      clearData();
+      clearCart();
+    }
+    renderAll();
+    return settingsMessage('Disimpan. Aplikasi belum tersambung ke Google Sheets.');
+  }
+
+  if (!validUrl(url)) return settingsMessage('URL harus diawali https:// dan berakhiran /exec.', 'error');
+  if (!token) return settingsMessage('Isi token yang sama dengan SECRET_TOKEN di Code.gs.', 'error');
+
+  const button = $('btn-connect');
+  button.disabled = true;
+  settingsMessage('Menguji koneksi...');
+  try {
+    const data = await apiGet({ url, token });
+    const wasUnlinked = notLinked();
+    const changedSheet = url !== state.config.url;
+    if (!saveConfig({ nama, url, token })) return settingsMessage(storageError, 'error');
+    state.revision++;
+    applyServerData(data);
+    if (wasUnlinked || changedSheet) clearCart();
+    renderAll();
+    settingsMessage('Tersambung. ' + state.items.length + ' barang dimuat dari Google Sheets.');
+    if (getPending().length) await sync(true);
+  } catch (err) {
+    saveConfig({ nama });
+    renderAll();
+    settingsMessage('URL dan token belum disimpan. ' + err.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+const TABS = ['hitung', 'kelola', 'riwayat'];
+
+function selectTab(name) {
+  for (const tab of TABS) {
+    const active = tab === name;
+    $('tab-' + tab).setAttribute('aria-selected', active);
+    $('tab-' + tab).tabIndex = active ? 0 : -1;
+    $('panel-' + tab).hidden = !active;
+  }
+  $('search-wrap').hidden = name === 'riwayat';
+  $('totalbar').hidden = name !== 'hitung';
+  window.scrollTo(0, 0);
+}
+
+TABS.forEach((name, index) => {
+  $('tab-' + name).addEventListener('click', () => selectTab(name));
+  $('tab-' + name).addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = TABS[(index + step + TABS.length) % TABS.length];
+    selectTab(next);
+    $('tab-' + next).focus();
+  });
+});
+
+$('list-hitung').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const row = button.closest('li');
+  const item = state.items.find((i) => i.id === row.dataset.id);
+  const act = button.dataset.act;
+  const line = cartLine(item.id);
+  setQty(item, (line ? line.qty : 0) + (act === 'minus' ? -1 : 1));
+  // Hanya baris ini yang diganti supaya fokus keyboard dan posisi gulir tidak lompat.
+  const fresh = itemRow(item);
+  row.replaceWith(fresh);
+  (fresh.querySelector('[data-act="' + act + '"]') || fresh.querySelector('[data-act="plus"]')).focus({ preventScroll: true });
+});
+
+document.querySelectorAll('[data-close]').forEach((button) => {
+  button.addEventListener('click', () => button.closest('dialog').close());
+});
+
+$('search').addEventListener('input', renderCatalog);
+$('btn-sync').addEventListener('click', () => sync());
+$('btn-settings').addEventListener('click', openSettings);
+$('btn-total').addEventListener('click', () => {
+  $('cart-msg').textContent = '';
+  renderCart();
+  $('dlg-cart').showModal();
+});
+$('paid').addEventListener('input', () => {
+  state.paid = digits($('paid').value) || '';
+  $('paid').value = state.paid ? number(state.paid) : '';
+  renderChange();
+});
+$('f-harga').addEventListener('input', () => {
+  const value = digits($('f-harga').value);
+  $('f-harga').value = value ? number(value) : '';
+});
+$('btn-save').addEventListener('click', saveNote);
+$('btn-clear').addEventListener('click', () => {
+  if (confirm('Kosongkan semua barang di keranjang?')) clearCart();
+});
+$('btn-print-cart').addEventListener('click', () => printReceipt(cartReceipt()));
+$('btn-copy-cart').addEventListener('click', () => copyText(receiptText(cartReceipt())));
+$('btn-print-detail').addEventListener('click', () => printReceipt(state.detail));
+$('btn-copy-detail').addEventListener('click', () => copyText(receiptText(state.detail)));
+$('btn-add').addEventListener('click', () => openItemForm(null));
+$('item-form').addEventListener('submit', submitItem);
+$('btn-pricelist').addEventListener('click', openPriceList);
+$('btn-print-list').addEventListener('click', printPriceList);
+$('settings-form').addEventListener('submit', submitSettings);
+$('s-show').addEventListener('change', () => {
+  $('s-token').type = $('s-show').checked ? 'text' : 'password';
+});
+$('s-dark').addEventListener('change', () => {
+  state.config.tema = $('s-dark').checked ? 'gelap' : 'terang';
+  store(KEY.config, state.config);
+  applyTheme();
+});
+$('btn-reset').addEventListener('click', resetCache);
+$('btn-backup').addEventListener('click', downloadBackup);
+$('btn-link').addEventListener('click', copySetupLink);
+
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#pasang=')) location.reload();
+});
+// Aplikasi yang dibuka lagi dari latar belakang mengambil harga terbaru sendiri.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !notLinked() && navigator.onLine && Date.now() - state.lastSync > 60000) sync(true);
+});
+
+window.addEventListener('online', () => {
+  renderStatus();
+  if (!notLinked()) sync(true);
+});
+window.addEventListener('offline', renderStatus);
+window.addEventListener('storage', (event) => {
+  if (event.key !== KEY.pending) return;
+  renderStatus();
+  renderHistory();
+});
+
+applySetupLink();
+applyTheme();
+if (notLinked()) {
+  clearData();
+  clearCart();
+} else {
+  const cache = load(KEY.cache, null);
+  if (cache && cache.url === state.config.url) {
+    state.items = cache.barang;
+    state.history = cache.riwayat;
+    state.lastSync = cache.lastSync;
+  }
+}
+refreshCartPrices();
+renderAll();
+if (!notLinked() && navigator.onLine) sync(true);
+</script>
+</body>
+</html>
