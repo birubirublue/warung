@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta name="theme-color" content="#ffffff">
-<title>Daftar Harga Warung</title>
+<title>Grosir Malemna Laubaleng</title>
 <link rel="icon" href="data:,">
 <style>
   :root {
@@ -242,7 +242,7 @@
 <body>
 <header>
   <div class="titlebar">
-    <h1 id="shop-name">Daftar Harga Warung</h1>
+    <h1 id="shop-name">Grosir Malemna Laubaleng</h1>
     <button type="button" id="btn-sync">Sinkron</button>
     <button type="button" id="btn-settings" class="icon" aria-label="Pengaturan" title="Pengaturan">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -363,7 +363,7 @@
   <div class="dlg-body">
     <label class="check"><input type="checkbox" id="s-dark">Mode gelap</label>
     <form id="settings-form" novalidate>
-      <label for="s-nama">Nama Warung</label>
+      <label for="s-nama">Nama Toko</label>
       <input id="s-nama" maxlength="60" autocomplete="off">
       <div id="s-sambungan">
       <label for="s-url">URL Web App Google Apps Script</label>
@@ -408,7 +408,8 @@
 'use strict';
 
 // Naikkan setiap kali mengunggah perbaikan ke GitHub Pages.
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
+const NAMA_TOKO = 'Grosir Malemna Laubaleng';
 
 // Sengaja ditanam supaya HP keluarga langsung tersambung tanpa mengisi apa pun.
 // Siapa pun yang membuka situs atau repo ini bisa membaca, mengubah, dan menghapus data.
@@ -844,7 +845,7 @@ function renderStatus() {
 }
 
 function renderAll() {
-  const name = state.config.nama || 'Daftar Harga Warung';
+  const name = state.config.nama || NAMA_TOKO;
   $('shop-name').textContent = name;
   document.title = name;
   renderStatus();
@@ -1085,7 +1086,7 @@ function receiptText(trx) {
     ? [left + ' '.repeat(width - left.length - right.length) + right]
     : [left, right.padStart(width)];
   const rule = '-'.repeat(width);
-  const out = [...center(state.config.nama || 'Warung'), ...center(formatTime(trx.waktu)), rule];
+  const out = [...center(state.config.nama || NAMA_TOKO), ...center(formatTime(trx.waktu)), rule];
   for (const l of trx.rincian_item) {
     out.push(...wrap(l.nama + ' (' + l.satuan + ')'));
     out.push(...sides('  ' + l.qty + ' x ' + number(l.harga), number(l.qty * l.harga)));
@@ -1135,7 +1136,7 @@ function printReceipt(trx) {
   const area = $('print-area');
   area.className = 'receipt';
   area.replaceChildren(
-    el('div', { class: 'center shop', text: state.config.nama || 'Warung' }),
+    el('div', { class: 'center shop', text: state.config.nama || NAMA_TOKO }),
     el('div', { class: 'center', text: formatTime(trx.waktu) }),
     rule(),
     ...trx.rincian_item.flatMap((l) => [
@@ -1178,7 +1179,7 @@ function printPriceList() {
   // Satu kolom A4 memuat sekitar 38 baris; 35 menyisakan ruang untuk nama yang terlipat.
   area.className = 'pricelist' + (count > 35 ? ' two' : '') + (count > 140 ? ' dense' : '');
   area.replaceChildren(
-    el('h2', { text: 'Daftar Harga ' + (state.config.nama || 'Warung') }),
+    el('h2', { text: 'Daftar Harga ' + (state.config.nama || NAMA_TOKO) }),
     el('p', { text: 'Dicetak ' + formatTime(Date.now()) + ', harga dalam rupiah' }),
     priceTable());
   $('page-rule').textContent = '@page { size: A4; margin: 12mm; }';
@@ -1212,7 +1213,7 @@ function downloadBackup() {
   };
   const link = el('a', {
     href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })),
-    download: 'backup-warung-' + new Date().toLocaleDateString('sv-SE') + '.json'
+    download: 'backup-grosir-malemna-' + new Date().toLocaleDateString('sv-SE') + '.json'
   });
   document.body.append(link);
   link.click();
